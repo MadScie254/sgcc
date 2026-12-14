@@ -24,7 +24,7 @@ export function SettingsPage() {
     try {
       // Health is public; /me is behind the key, so it proves the key works and says whose it is.
       const who = await getMe();
-      setCheck({ tone: "ok", message: `Connected as ${who.name} (${who.role}). The key is kept for this tab only.` });
+      setCheck({ tone: "ok", message: `Connected as ${who.name} (${who.role}). The key stays saved in this browser until you clear it.` });
       await queryClient.invalidateQueries();
     } catch (error) {
       setCheck({ tone: "error", message: await apiErrorMessage(error, "The key could not be checked") });
@@ -41,7 +41,7 @@ export function SettingsPage() {
           <CardHeader title="API key"
             subtitle={me.data && !me.data.auth_required
               ? "This server runs in development mode without keys: you act as the supervisor “developer”."
-              : "Your personal key, from your administrator (scripts/make_api_key.py). Every action you take is recorded under its name. Kept for this browser tab only."} />
+              : "Your personal key, from your administrator (scripts/make_api_key.py). Every action you take is recorded under its name. Saved in this browser until you clear it."} />
           <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
             <label htmlFor="api-key" className="text-[13px] text-ink-2">Key</label>
             <input id="api-key" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)}
