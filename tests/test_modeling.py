@@ -61,6 +61,11 @@ def test_select_threshold_strategies():
     proba = np.array([0.1, 0.2, 0.3, 0.35, 0.4, 0.6, 0.7, 0.9])
     assert select_threshold(y, proba, "f1") == pytest.approx(0.35)
     assert select_threshold(y, proba, "precision", min_precision=1.0) == pytest.approx(0.6)
+    # "budget" flags the riskiest share of customers, whatever the labels.
+    budget = select_threshold(y, proba, "budget", inspection_budget=0.25)
+    assert (proba >= budget).sum() == 2
+    with pytest.raises(ValueError):
+        select_threshold(y, proba, "budget", inspection_budget=1.5)
     with pytest.raises(ValueError):
         select_threshold(y, proba, "nope")
 

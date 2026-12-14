@@ -81,6 +81,19 @@ def test_health(client):
     assert body["reports"]["available"] is True
 
 
+def test_health_reports_a_failed_startup_run(client):
+    app.state.startup_error = "Startup scoring run failed: RuntimeError: boom"
+    try:
+        health = client.get("/api/health")
+        assert health.status_code == 503
+        body = health.json()
+        assert body["status"] == "degraded" and body["model_loaded"] is True
+        assert body["problems"] == ["Startup scoring run failed: RuntimeError: boom"]
+    finally:
+        app.state.startup_error = None
+    assert client.get("/api/health").status_code == 200
+
+
 def test_named_keys_and_roles(client, named_keys):
     assert client.get("/api/model/metrics").status_code == 401
     assert client.get("/api/model/metrics", headers={"X-API-Key": "wrong"}).status_code == 401

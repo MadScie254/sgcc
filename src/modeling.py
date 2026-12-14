@@ -175,7 +175,8 @@ def fit_with_early_stopping(params: Dict[str, Any], X_train: pd.DataFrame, y_tra
     }
 
 
-def select_threshold(y_true, proba, strategy: str = "f1", min_precision: float = 0.5) -> float:
+def select_threshold(y_true, proba, strategy: str = "f1", min_precision: float = 0.5,
+                     inspection_budget: float = 0.05) -> float:
     """
     Pick a decision threshold from (ideally out-of-fold) probabilities.
 
@@ -183,7 +184,13 @@ def select_threshold(y_true, proba, strategy: str = "f1", min_precision: float =
         "f1": maximise F1.
         "precision": the lowest threshold whose precision is at least ``min_precision``
             (maximises recall at that precision); falls back to "f1" if unreachable.
+        "budget": the threshold that flags ``inspection_budget`` of customers (0.05 flags
+            the riskiest 5%), for a utility that can inspect only so many meters.
     """
+    if strategy == "budget":
+        if not 0 < inspection_budget < 1:
+            raise ValueError(f"inspection_budget must be between 0 and 1, got {inspection_budget}")
+        return float(np.quantile(np.asarray(proba, dtype=float), 1 - inspection_budget))
     precision, recall, thresholds = precision_recall_curve(y_true, proba)
     precision, recall = precision[:-1], recall[:-1]
     if strategy == "precision":

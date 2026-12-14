@@ -116,7 +116,8 @@ def fit_and_score(study: Study, name: str, params: Optional[Dict[str, Any]], tra
     platt = fit_platt(raw_val, y.loc[val_idx])
     cal_val = apply_platt(raw_val, platt)
     threshold = select_threshold(y.loc[val_idx], cal_val, strategy=evaluation.get("threshold_strategy", "f1"),
-                                 min_precision=float(evaluation.get("min_precision", 0.5)))
+                                 min_precision=float(evaluation.get("min_precision", 0.5)),
+                                 inspection_budget=float(evaluation.get("inspection_budget", 0.05)))
     X_test = fitted.treatment.transform(X.loc[test_idx])
     raw_test = fitted.model.predict_proba(X_test)[:, 1]
     cal_test = apply_platt(raw_test, platt)

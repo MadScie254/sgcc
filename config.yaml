@@ -81,8 +81,9 @@ evaluation:
   validation_size: 0.15           # early stopping, thresholds, choosing the served pipeline
   test_size: 0.15                 # scored once, at the end
   early_stopping_rounds: 50
-  threshold_strategy: "f1"        # "f1" or "precision" (max recall at min_precision)
+  threshold_strategy: "f1"        # "f1", "precision" (max recall at min_precision) or "budget"
   min_precision: 0.5
+  inspection_budget: 0.05         # "budget": share of customers flagged (the riskiest 5%)
 
 serving:
   population_customers: 3000      # unlabelled test customers written to serving_data_path
