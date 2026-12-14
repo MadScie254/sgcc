@@ -4,11 +4,12 @@ const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL ?? "/api" 
 
 const API_KEY_STORAGE_KEY = "sgcc.apiKey";
 
-// The key is entered on the Settings page and kept for this browser tab only
-// (sessionStorage): it is gone when the tab closes, and never ships in the build.
+// The key is entered on the Settings page and kept in this browser (localStorage)
+// until it is cleared there; it never ships in the build. Clearing it on Settings
+// signs this browser out.
 export function getStoredApiKey(): string {
   try {
-    return window.sessionStorage.getItem(API_KEY_STORAGE_KEY) ?? "";
+    return window.localStorage.getItem(API_KEY_STORAGE_KEY) ?? "";
   } catch {
     return "";
   }
@@ -16,8 +17,8 @@ export function getStoredApiKey(): string {
 
 export function setStoredApiKey(value: string): void {
   try {
-    if (value) window.sessionStorage.setItem(API_KEY_STORAGE_KEY, value);
-    else window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
+    if (value) window.localStorage.setItem(API_KEY_STORAGE_KEY, value);
+    else window.localStorage.removeItem(API_KEY_STORAGE_KEY);
   } catch {
     // Storage unavailable: the key lasts until reload.
   }
