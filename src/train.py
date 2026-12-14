@@ -227,7 +227,8 @@ def train_pipeline(config_path: str = "config.yaml", quick_mode: bool = False,
             "pr_auc": float(average_precision_score(y_val, raw_val[name])),
             "platt": platt,
             "threshold": select_threshold(y_val, cal_val[name], strategy=eval_cfg.get("threshold_strategy", "f1"),
-                                          min_precision=float(eval_cfg.get("min_precision", 0.5))),
+                                          min_precision=float(eval_cfg.get("min_precision", 0.5)),
+                                          inspection_budget=float(eval_cfg.get("inspection_budget", 0.05))),
         }
         logger.info("%s: validation PR-AUC %.4f", name, validation[name]["pr_auc"])
     mark("Validate")
@@ -252,7 +253,8 @@ def train_pipeline(config_path: str = "config.yaml", quick_mode: bool = False,
         cal_val[SEQUENCE] = apply_platt(raw_val[SEQUENCE], platt)
         validation[SEQUENCE] = {"pr_auc": float(average_precision_score(y_val, raw_val[SEQUENCE])), "platt": platt,
                                 "threshold": select_threshold(y_val, cal_val[SEQUENCE], strategy=eval_cfg.get("threshold_strategy", "f1"),
-                                                              min_precision=float(eval_cfg.get("min_precision", 0.5)))}
+                                                              min_precision=float(eval_cfg.get("min_precision", 0.5)),
+                                                              inspection_budget=float(eval_cfg.get("inspection_budget", 0.05)))}
         step = float(hybrid_cfg.get("weight_step", 0.05))
         grid = np.round(np.arange(0.0, 1.0 + 1e-9, step), 4)
         scores = [average_precision_score(y_val, w * cal_val[SEQUENCE] + (1 - w) * cal_val["xgboost"]) for w in grid]
@@ -262,7 +264,8 @@ def train_pipeline(config_path: str = "config.yaml", quick_mode: bool = False,
         cal_val[HYBRID] = apply_platt(raw_val[HYBRID], platt)
         validation[HYBRID] = {"pr_auc": float(average_precision_score(y_val, raw_val[HYBRID])), "platt": platt,
                               "threshold": select_threshold(y_val, cal_val[HYBRID], strategy=eval_cfg.get("threshold_strategy", "f1"),
-                                                            min_precision=float(eval_cfg.get("min_precision", 0.5))),
+                                                            min_precision=float(eval_cfg.get("min_precision", 0.5)),
+                                                            inspection_budget=float(eval_cfg.get("inspection_budget", 0.05))),
                               "weight_sequence": weight}
         extra = {"network": network, "history": history, "seconds": sequence_seconds, "values": values,
                  "mask": mask, "rows": rows, "weight": weight}

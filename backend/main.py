@@ -52,6 +52,7 @@ async def _every(minutes: float, work, name: str) -> None:
 async def lifespan(app: FastAPI):
     app.state.api_keys = load_api_keys()
     app.state.rate_limiter = make_rate_limiter()
+    app.state.startup_error = None
     db.init_db()
     status = reports_status()
     if not status["available"]:
@@ -65,7 +66,10 @@ async def lifespan(app: FastAPI):
             await asyncio.to_thread(run_scoring_pipeline, "startup")
         except PipelineBusyError:
             pass
-        except Exception:
+        except Exception as exc:
+            # Reported by /api/health as a 503 until restart: the API would otherwise say
+            # "ok" while serving no scores.
+            app.state.startup_error = f"Startup scoring run failed: {type(exc).__name__}: {exc}"
             logger.exception("Startup scoring run failed")
     await asyncio.to_thread(_purge)
     tasks = [asyncio.create_task(_every(MAINTENANCE_HOURS * 60, _purge, "Retention purge"))]
@@ -114,7 +118,7 @@ for module in (model, research, customers, cases, pipeline, predict, datasets, r
 
 
 @app.get("/api/health", response_model=Health)
-def health():
+def health(request: Request):
     payload = {"database": db.get_engine().dialect.name, "blob_store": get_blobstore().kind, "reports": reports_status()}
     try:
         get_trained_model()
@@ -124,7 +128,11 @@ def health():
     except Exception:
         logger.exception("Health check could not load the model")
         payload.update(status="degraded", model_loaded=False, model_version="unknown", problems=["The model could not be loaded"])
-    return payload if payload["model_loaded"] else JSONResponse(status_code=503, content=payload)
+    startup_error = getattr(request.app.state, "startup_error", None)
+    if startup_error:
+        payload.update(status="degraded", problems=[*payload["problems"], startup_error])
+    healthy = payload["model_loaded"] and not startup_error
+    return payload if healthy else JSONResponse(status_code=503, content=payload)
 
 
 @app.exception_handler(NotFoundError)
