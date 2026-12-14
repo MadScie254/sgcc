@@ -1,0 +1,44 @@
+// Cloudflare deployment: the console as static assets, the API as one container.
+// Deploy with `npx wrangler deploy` from the repository root after building the
+// frontend (cd frontend && npm ci && npm run build). See docs/deploy-cloudflare.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gridsentinel",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-14",
+  "observability": { "enabled": true },
+
+  "assets": {
+    "directory": "./frontend/dist",
+    "binding": "ASSETS",
+    // React Router: unknown paths get index.html.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+
+  "containers": [
+    {
+      "class_name": "Backend",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": { "dockerfile": "./Dockerfile" }
+      }
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [{ "name": "BACKEND", "class_name": "Backend" }]
+  },
+  "exports": {
+    "Backend": { "type": "durable-object", "storage": "sqlite" }
+  },
+
+  // Not secret. The R2 keys (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY), DATABASE_URL
+  // and API_KEYS are secrets: set them with `npx wrangler secret put NAME`.
+  "vars": {
+    "S3_BUCKET": "sgcc-files",
+    "S3_ENDPOINT_URL": "https://8eb4fb441f76f6f7da570a52a129ce91.r2.cloudflarestorage.com",
+    "S3_REGION": "auto",
+    "RETENTION_DAYS": "90"
+  }
+}
