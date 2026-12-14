@@ -96,9 +96,10 @@ export class Backend extends DurableObject<Env> {
   private async startAndWaitForPort(): Promise<void> {
     const container = this.ctx.container!;
     const env = containerEnv(this.env);
-    // A running container keeps the settings it started with. When a secret or
-    // variable changes, the fingerprint differs and the container is replaced.
-    const fingerprint = await settingsFingerprint(env);
+    // A running container keeps the image and settings it started with. When a new
+    // image is deployed or a secret or variable changes, the fingerprint differs and
+    // the container is replaced.
+    const fingerprint = await settingsFingerprint({ ...env, IMAGE: container.images.base });
     if (container.running && (await this.ctx.storage.get<string>("settings")) !== fingerprint) {
       await container.destroy("Settings changed");
     }
