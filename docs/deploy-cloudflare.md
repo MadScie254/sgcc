@@ -25,7 +25,7 @@ Live: https://gridsentinel.dmwanjala254.workers.dev
 
 Set a secret with `npx wrangler secret put NAME`, or in the dashboard under
 Workers & Pages > gridsentinel > Settings > Variables and Secrets. A changed secret
-reaches the container the next time it starts.
+restarts the container on the next request (the Worker compares a fingerprint of the settings).
 
 ## Deploy
 

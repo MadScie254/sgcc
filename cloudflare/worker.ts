@@ -54,6 +54,12 @@ function containerEnv(env: Env): Record<string, string> {
   return vars;
 }
 
+async function settingsFingerprint(vars: Record<string, string>): Promise<string> {
+  const text = JSON.stringify(Object.entries(vars).sort());
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export class Backend extends DurableObject<Env> {
   private starting: Promise<void> | undefined;
 
@@ -89,14 +95,22 @@ export class Backend extends DurableObject<Env> {
 
   private async startAndWaitForPort(): Promise<void> {
     const container = this.ctx.container!;
+    const env = containerEnv(this.env);
+    // A running container keeps the settings it started with. When a secret or
+    // variable changes, the fingerprint differs and the container is replaced.
+    const fingerprint = await settingsFingerprint(env);
+    if (container.running && (await this.ctx.storage.get<string>("settings")) !== fingerprint) {
+      await container.destroy("Settings changed");
+    }
     if (!container.running) {
       container.start({
         image: container.images.base,
         instance: INSTANCE,
         // Needed for Neon (PostgreSQL) and R2.
         enableInternet: true,
-        env: containerEnv(this.env),
+        env,
       });
+      await this.ctx.storage.put("settings", fingerprint);
     }
     await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
 
